@@ -5,6 +5,7 @@
 // for users who cannot use the GPL, under a commercial license.
 // See LICENSING.md for details.
 
+#include "DataPath.hpp"
 #include "GPUContext.hpp"
 
 #include "Compages/GPU/GPU.hpp"
@@ -18,6 +19,7 @@
 #include "Compages/Renderer/Components/Helpers.hpp"
 #include "Compages/Renderer/Components/MeshRenderer.hpp"
 #include "Compages/Renderer/Components/ScreenEffects.hpp"
+#include "Compages/Renderer/Components/Text.hpp"
 #include "Compages/World/World.hpp"
 #include "Compages/World/Controllers/ViewFrame.hpp"
 
@@ -480,6 +482,53 @@ TEST_F(WorldDrawTest, ASensorCameraDoesNotSeeTheHelpers)
     ASSERT_TRUE(bool(sensed)) << sensed.error();
     ASSERT_EQ(sensed.value().items.size(), 1u);
     EXPECT_NE(sensed.value().items.front().entity, marker.id());
+}
+
+// A camera standing for a sensor does not see the texts either: a speech
+// bubble over a person is for the person at the screen, and the text is
+// drawn without depth, so the eye of a robot would see it through walls.
+TEST_F(WorldDrawTest, ASensorCameraDoesNotSeeTheTexts)
+{
+    std::filesystem::path const font = tests::dataPath("fonts/DejaVuSans.ttf");
+    if (font.empty())
+    {
+        GTEST_SKIP() << "fonts/DejaVuSans.ttf is missing from Compages-data";
+    }
+    compages::world::World world;
+    compages::renderer::Scene scene(world);
+    scene.font(font);
+    scene.background(0.0f, 0.0f, 0.0f);
+    compages::world::Entity bubble = world.entity("Bubble");
+    bubble.set(compages::renderer::Tooltip{ .title = "Hello", .text = "Welcome",
+                                            .color = { 1.0f, 1.0f, 1.0f }, .accent = { 1.0f, 1.0f, 1.0f },
+                                            .background = { 1.0f, 1.0f, 1.0f }, .opacity = 1.0f,
+                                            .pixels = 16.0f });
+    compages::world::Entity eye = scene.camera();
+    eye.position(0.0f, 0.0f, 5.0f).lookAt(0.0f, 0.0f, 0.0f);
+    ASSERT_TRUE(bool(scene.prepare()));
+    scene.update(compages::world::ViewFrame{});
+
+    // The brightest byte of the picture: 0 when only the black background.
+    auto brightest = [&]()
+    {
+        auto target = compages::renderer::RenderTarget::create(64u, 64u);
+        EXPECT_TRUE(bool(target));
+        scene.render(eye.id(), target.value());
+        auto pixels = target.value().readColor();
+        EXPECT_TRUE(bool(pixels)) << pixels.error();
+        std::byte most{ 0 };
+        for (std::size_t i = 0; i < pixels.value().size(); ++i)
+        {
+            if (i % 4u != 3u) // RGBA: the alpha is not a colour
+            {
+                most = std::max(most, pixels.value()[i]);
+            }
+        }
+        return std::to_integer<int>(most);
+    };
+    EXPECT_GT(brightest(), 100) << "the view of the person at the screen shows the bubble";
+    eye.get<compages::world::Camera>().sees_helpers = false;
+    EXPECT_LT(brightest(), 10) << "the sensor camera sees only the black background";
 }
 
 // A camera drawing into the left half of a 64 x 32 target sees a square: its

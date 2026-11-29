@@ -821,9 +821,15 @@ void Scene::render(compages::world::EntityId p_camera)
     {
         drawView(snapshot.value());
     }
-    // Last, over everything: the caption of the camera and the names.
-    queueText(m_world, p_camera, snapshot.value().camera, m_impl->text);
-    compages::gpu::check(m_impl->text.flush(snapshot.value().camera));
+    // Last, over everything: the caption of the camera and the names. A
+    // sensor camera does not see them: a speech bubble or a label is a help
+    // for the person at the screen, not a thing of the world, and the text
+    // is drawn without depth, so it would show through the walls too.
+    if ((lens == nullptr) || lens->sees_helpers)
+    {
+        queueText(m_world, p_camera, snapshot.value().camera, m_impl->text);
+        compages::gpu::check(m_impl->text.flush(snapshot.value().camera));
+    }
 }
 
 void Scene::render()

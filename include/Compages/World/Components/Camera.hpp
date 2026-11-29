@@ -94,9 +94,10 @@ struct Camera
     //! \brief Normalised sub-rectangle of the render target for this camera.
     Viewport viewport{};
     //! \brief Whether this camera draws the helps for the person at the
-    //! screen: grids, axes, bounds, debug lines, and the meshes the renderer
-    //! marks as helpers. False for a camera that stands for a sensor (the
-    //! eye of a robot): it sees the world, not the tools around it.
+    //! screen: grids, axes, bounds, debug lines, the meshes the renderer
+    //! marks as helpers, and the texts (caption, tooltips, labels). False
+    //! for a camera that stands for a sensor (the eye of a robot): it sees
+    //! the world, not the tools around it.
     bool sees_helpers = true;
     //! \brief Where the axis of the lens crosses the picture, in clip units
     //! (-1 to 1, y up): (0, 0) is the centre. A calibrated camera has it off
