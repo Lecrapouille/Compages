@@ -21,14 +21,6 @@ namespace
 
 const compages::Matrix44f IDENTITY(compages::matrix::Identity);
 
-//! \brief A node waiting to be visited, with what its parent left for it.
-struct Pending
-{
-    NodeId node;
-    compages::Matrix44f parent_world;
-    bool parent_was_dirty;
-};
-
 } // namespace
 
 void TransformSystem::update(SpatialGraph const& p_graph,
@@ -42,7 +34,10 @@ void TransformSystem::update(SpatialGraph const& p_graph,
 
     // An explicit stack instead of recursion: a very deep chain cannot
     // overflow the call stack. Parents are still visited before children.
-    std::vector<Pending> stack;
+    // The stack is a member so that its memory stays from one pass to the
+    // next: a pass allocates only when the graph got deeper or wider.
+    std::vector<Pending>& stack = m_stack;
+    stack.clear();
     p_graph.forEachRoot([&](NodeId p_root) {
         stack.push_back(Pending{ p_root, IDENTITY, false });
         while (!stack.empty())

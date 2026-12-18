@@ -7,10 +7,14 @@
 
 #pragma once
 
+#include "Compages/Core/Matrix.hpp"
+#include "Compages/World/Spatial/SpatialGraph.hpp"
+
+#include <vector>
+
 namespace compages::world
 {
 
-class SpatialGraph;
 class TransformStore;
 
 // ****************************************************************************
@@ -30,8 +34,16 @@ class TransformStore;
 //! Scale is included in \c localMatrix() and therefore inherited by
 //! children through this multiplication.
 //!
-//! The system is stateless. Two Worlds can share one for as long as one is
-//! running \c update() at a time.
+//! The walk uses an explicit stack, not recursion, so a very deep chain
+//! cannot overflow the call stack. The system keeps this stack between two
+//! passes: a pass reuses its memory and allocates nothing once the stack
+//! has grown to the size the graph needs. This matters for a program that
+//! updates the world at each control period (a robot, a physics loop) and
+//! must not allocate there.
+//!
+//! The stack is the only state, and it is empty between two passes. Two
+//! Worlds can share one system for as long as one is running \c update() at
+//! a time; never call \c update() from two threads at once.
 //!
 //! \code
 //! compages::world::TransformSystem sys;
@@ -50,6 +62,21 @@ public:
     //! world matrices into.
     // ------------------------------------------------------------------------
     void update(SpatialGraph const& p_graph, TransformStore& p_transforms) const;
+
+private:
+
+    //! \brief A node waiting to be visited, with what its parent left for it.
+    struct Pending
+    {
+        NodeId node;
+        compages::Matrix44f parent_world;
+        bool parent_was_dirty;
+    };
+
+    //! \brief Nodes still to visit. Kept between passes for its memory only:
+    //! \c update() leaves it empty. \c mutable because \c update() changes
+    //! no observable state of the system.
+    mutable std::vector<Pending> m_stack;
 };
 
 } // namespace compages::world
