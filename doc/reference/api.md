@@ -86,6 +86,7 @@ GLSL names are the keys of `operator[]`. `draw()` sends the changes of a `Drawab
 | joint value | `.joint().angle()` `.joint().offset()` (applied, inside the limits), `.joint().commandedAngle()` `.joint().commandedOffset()` (as set) |
 | who writes the pose | `.set(PoseDriver{ PoseDriver::External })` — also `Kinematic`, `Animation` |
 | URDF robot, headless | `compages::world::loadUrdf(world, "robot.urdf")` |
+| Draw the visuals of URDF robots loaded headless | `compages::renderer::drawUrdfVisuals(scene)` |
 | life | `if (entity)`, `entity.enable(false)` |
 
 ---

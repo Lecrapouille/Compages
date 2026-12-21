@@ -447,7 +447,19 @@ loadUrdf(World& p_world, std::filesystem::path const& p_path, EntityId p_parent)
     {
         return failure(robot.error());
     }
-    auto root = buildUrdf(p_world, robot.value(), p_parent);
+    std::filesystem::path const folder = p_path.parent_path();
+    auto root = buildUrdf(p_world,
+                          robot.value(),
+                          p_parent,
+                          [&folder](UrdfLink const& p_link, Entity p_entity)
+                          {
+                              if (!p_link.visuals.empty())
+                              {
+                                  p_entity.set(
+                                      UrdfVisuals{ folder, p_link.visuals });
+                              }
+                              return success();
+                          });
     if (!root)
     {
         return failure("'" + p_path.string() + "': " + root.error());

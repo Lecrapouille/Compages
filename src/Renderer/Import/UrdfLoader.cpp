@@ -80,15 +80,13 @@ class Visuals
 {
 public:
 
-    Visuals(Scene& p_scene, fs::path p_folder)
-        : m_scene(p_scene), m_folder(std::move(p_folder))
-    {
-    }
+    explicit Visuals(Scene& p_scene) : m_scene(p_scene) {}
 
-    Status addLink(compages::world::UrdfLink const& p_link,
+    Status addLink(compages::world::UrdfVisuals const& p_looks,
                    compages::world::Entity p_entity)
     {
-        for (compages::world::UrdfVisual const& visual : p_link.visuals)
+        m_folder = p_looks.folder;
+        for (compages::world::UrdfVisual const& visual : p_looks.visuals)
         {
             COMPAGES_TRY(addVisual(visual, p_entity));
         }
@@ -193,24 +191,45 @@ private:
 
 } // namespace
 
+Status drawUrdfVisuals(Scene& p_scene)
+{
+    compages::world::World& world = p_scene.world();
+    // Listed first: drawing adds entities and components, which an EnTT view
+    // must not see change while it walks.
+    std::vector<compages::world::EntityId> links;
+    for (auto native : world.view<compages::world::UrdfVisuals>())
+    {
+        compages::world::EntityId const id(native);
+        if (!world.has<UrdfVisualsDrawn>(id))
+        {
+            links.push_back(id);
+        }
+    }
+    Visuals visuals(p_scene);
+    for (compages::world::EntityId const id : links)
+    {
+        compages::world::Entity link(world, id);
+        link.set(UrdfVisualsDrawn{});
+        COMPAGES_TRY(
+            visuals.addLink(link.get<compages::world::UrdfVisuals>(), link));
+    }
+    return success();
+}
+
 Result<compages::world::Entity> loadUrdf(Scene& p_scene,
                                          std::filesystem::path const& p_path,
                                          compages::world::EntityId p_parent)
 {
-    auto robot = compages::world::parseUrdf(p_path);
-    if (!robot)
+    auto loaded = compages::world::loadUrdf(p_scene.world(), p_path, p_parent);
+    if (!loaded)
     {
-        return failure(robot.error());
+        return failure(loaded.error());
     }
-    Visuals visuals(p_scene, p_path.parent_path());
-    auto root = compages::world::buildUrdf(
-        p_scene.world(), robot.value(), p_parent,
-        [&visuals](compages::world::UrdfLink const& p_link,
-                   compages::world::Entity p_entity)
-        { return visuals.addLink(p_link, p_entity); });
-    if (!root)
+    compages::world::Entity root = loaded.value();
+    if (Status drawn = drawUrdfVisuals(p_scene); !drawn)
     {
-        return failure("'" + p_path.string() + "': " + root.error());
+        root.destroy();
+        return failure("'" + p_path.string() + "': " + drawn.error());
     }
     return root;
 }

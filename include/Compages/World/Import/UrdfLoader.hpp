@@ -23,7 +23,9 @@ namespace compages::world
 //! \file
 //! \brief URDF robots in a World: read the file, then build the kinematic
 //! chain. A URDF describes a robot, not only its look: the chain belongs to
-//! the World; the Renderer adds the visuals (compages::renderer::loadUrdf).
+//! the World, which keeps what each link looks like as plain data
+//! (UrdfVisuals); the Renderer turns that data into meshes when a picture is
+//! wanted (compages::renderer::drawUrdfVisuals).
 // ****************************************************************************
 
 //! \brief The shape of a visual of a link.
@@ -56,6 +58,28 @@ struct UrdfVisual
 struct UrdfLink
 {
     std::string name;
+    std::vector<UrdfVisual> visuals;
+};
+
+// ****************************************************************************
+//! \brief Component of a link entity: what the link looks like, as loadUrdf()
+//! read it in the file. Plain data, no mesh and no GPU handle.
+//!
+//! Why: a program that simulates without a picture and one that draws must
+//! build the same World. loadUrdf() keeps the visuals here; a Renderer, made
+//! before or after the load, draws them when it wants a picture
+//! (compages::renderer::drawUrdfVisuals). A World without a Renderer only
+//! carries this data.
+//!
+//! \code
+//! auto robot = compages::world::loadUrdf(world, "irb2400.urdf");
+//! auto const& looks = robot.value().lookup("base_link").get<compages::world::UrdfVisuals>();
+//! \endcode
+// ****************************************************************************
+struct UrdfVisuals
+{
+    //! \brief Folder of the URDF file: mesh paths are relative to it.
+    std::filesystem::path folder;
     std::vector<UrdfVisual> visuals;
 };
 
@@ -134,8 +158,10 @@ using UrdfLinkHook = std::function<Status(UrdfLink const&, Entity)>;
                                        UrdfLinkHook const& p_on_link = {});
 
 // ----------------------------------------------------------------------------
-//! \brief Read and build a URDF robot, without its visuals: what a headless
-//! simulation needs.
+//! \brief Read and build a URDF robot. Each link that has visuals gets
+//! them as data (UrdfVisuals), but nothing is drawn: what a headless
+//! simulation needs, and what a Renderer draws later with
+//! compages::renderer::drawUrdfVisuals().
 //!
 //! \code
 //! auto robot = compages::world::loadUrdf(world, "irb2400.urdf");

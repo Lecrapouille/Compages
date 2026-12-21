@@ -62,7 +62,7 @@ A skin has 128 joints at most (`shaders::MAX_JOINTS`); `loadFile` refuses a bigg
 
 ## 🦾 A robot from URDF
 
-A URDF describes a robot's links and joints. The World builds the chain (it runs headless: `compages::world::loadUrdf(world, path)`), and the Renderer adds the visible shapes of the links when the Scene loads the same file. `08d_RobotArm` loads an ABB IRB 2400: one entity per link, one revolute joint between each, and sliders that set the angles within their limits.
+A URDF describes a robot's links and joints. The World builds the chain (it runs headless: `compages::world::loadUrdf(world, path)`), and the Renderer adds the visible shapes of the links when the Scene loads the same file. The World keeps those shapes as data (`UrdfVisuals`): if a Scene opens after a headless load, `compages::renderer::drawUrdfVisuals(scene)` draws them. `08d_RobotArm` loads an ABB IRB 2400: one entity per link, one revolute joint between each, and sliders that set the angles within their limits.
 
 ## 💾 Save a scene
 

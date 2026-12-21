@@ -70,7 +70,7 @@ A joint is a child with one freedom instead of six: `.revolute(axis, min, max)` 
 
 A joint keeps two values: the **commanded** one, which you set and may be outside the limits, and the **applied** one, kept inside the limits, which moves the link. `angle()` reads the applied angle, `commandedAngle()` the commanded one.
 
-A URDF file describes a robot as such a chain: `compages::world::loadUrdf(world, path)` builds it headless; the Renderer adds the visuals when it loads the same file (`08d_RobotArm`).
+A URDF file describes a robot as such a chain: `compages::world::loadUrdf(world, path)` builds it headless and keeps what each link looks like as data (`UrdfVisuals`). A Scene draws those visuals when it loads the same file (`08d_RobotArm`), or later with `compages::renderer::drawUrdfVisuals(scene)`: a World filled without a picture can get one afterwards.
 
 ## ✍ Who may move an entity: PoseDriver
 
