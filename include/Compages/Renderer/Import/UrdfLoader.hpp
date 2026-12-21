@@ -36,7 +36,7 @@ class Scene;
 struct UrdfVisualsDrawn
 {
     //! \brief Not read: EnTT stores no value of an empty type, and
-    //! Entity::set() returns the stored value.
+    //! World::set() returns a reference to the stored value.
     bool drawn = true;
 };
 
