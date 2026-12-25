@@ -23,49 +23,6 @@ namespace
 
 namespace fs = std::filesystem;
 
-//! \brief Where a mesh of the URDF is on disk: relative to the URDF file,
-//! with a "package://name/" or "file://" prefix dropped. RobotIK resolves
-//! the meshes of its physics the same way (MujocoBackend.cpp, meshFile).
-fs::path resolveMesh(fs::path const& p_folder, std::string p_filename)
-{
-    constexpr std::string_view PACKAGE = "package://";
-    constexpr std::string_view FILE = "file://";
-    std::vector<fs::path> candidates;
-    if (p_filename.starts_with(FILE))
-    {
-        p_filename.erase(0u, FILE.size());
-    }
-    if (p_filename.starts_with(PACKAGE))
-    {
-        p_filename.erase(0u, PACKAGE.size());
-        const fs::path inside(p_filename);
-        candidates.push_back(p_folder / inside);
-        candidates.push_back(p_folder.parent_path() / inside);
-        fs::path without_package;
-        for (auto part = std::next(inside.begin()); part != inside.end();
-             ++part)
-        {
-            without_package /= *part;
-        }
-        candidates.push_back(p_folder / without_package);
-        // A ROS package: name/urdf/x.urdf names name/meshes/y.stl.
-        candidates.push_back(p_folder.parent_path() / without_package);
-    }
-    else
-    {
-        const fs::path file(p_filename);
-        candidates.push_back(file.is_absolute() ? file : (p_folder / file));
-    }
-    for (fs::path const& candidate : candidates)
-    {
-        if (fs::exists(candidate))
-        {
-            return candidate;
-        }
-    }
-    return candidates.front();
-}
-
 std::string lowerExtension(fs::path const& p_path)
 {
     std::string extension = p_path.extension().string();
@@ -151,7 +108,18 @@ private:
     Result<compages::world::Entity> meshVisual(std::string const& p_filename,
                                                Look const& p_look)
     {
-        const fs::path path = resolveMesh(m_folder, p_filename);
+        // A path, relative to the URDF file or absolute. A scheme
+        // (package://, file://...) is the job of the caller: it gives a file
+        // whose paths are resolved (RobotIK: AssetResolver::prepareModel).
+        if (p_filename.find("://") != std::string::npos)
+        {
+            return failure("mesh '" + p_filename +
+                           "': give a path relative to the URDF file or an "
+                           "absolute one; a scheme such as package:// is not "
+                           "read");
+        }
+        const fs::path file(p_filename);
+        const fs::path path = file.is_absolute() ? file : m_folder / file;
         auto drawn = m_meshes.find(path.string());
         if (drawn != m_meshes.end())
         {

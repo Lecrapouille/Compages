@@ -64,7 +64,7 @@ A skin has 128 joints at most (`shaders::MAX_JOINTS`); `loadFile` refuses a bigg
 
 A URDF describes a robot's links and joints. The World builds the chain (it runs headless: `compages::world::loadUrdf(world, path)`), and the Renderer adds the visible shapes of the links when the Scene loads the same file. The World keeps those shapes as data (`UrdfVisuals`): if a Scene opens after a headless load, `compages::renderer::drawUrdfVisuals(scene)` draws them. `08d_RobotArm` loads an ABB IRB 2400: one entity per link, one revolute joint between each, and sliders that set the angles within their limits.
 
-A link can show a box, a cylinder, a sphere or a mesh file: STL, OBJ, COLLADA (`.dae`) or glTF. The `filename` of a mesh is relative to the URDF file. A `package://name/` prefix, as ROS writes it, is also found: next to the URDF file, one folder up, and in the usual layout of a ROS package, where `name/urdf/robot.urdf` names `name/meshes/part.stl`.
+A link can show a box, a cylinder, a sphere or a mesh file: STL, OBJ, COLLADA (`.dae`) or glTF. The `filename` of a mesh is a path, relative to the URDF file or absolute. A name with a scheme, such as the `package://name/` of ROS, is an error: Compages does not know where your packages are. Resolve the names first, then give Compages a URDF file with paths. RobotIK does it with its asset packs.
 
 The OBJ and COLLADA readers keep the shape only. They skip the materials and the textures: the colour comes from the `<material>` of the link. A COLLADA file is turned to metres and to z up, from its `unit` and its `up_axis`, as ROS does.
 

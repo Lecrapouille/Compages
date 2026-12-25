@@ -134,9 +134,10 @@ TEST_F(UrdfVisualsTest, LoadingWithASceneDrawsAtOnce)
     EXPECT_TRUE(robot.value().lookup("base").has<compages::renderer::UrdfVisualsDrawn>());
 }
 
-// A robot laid out as a ROS package, arm/urdf/arm.urdf, names its meshes
-// package://arm/meshes/...: an OBJ and a COLLADA file are both drawn.
-TEST_F(UrdfVisualsTest, DrawsTheObjAndColladaMeshesOfARosPackage)
+// arm/urdf/arm.urdf names its meshes by paths relative to it: an OBJ and a
+// COLLADA file are both drawn. A package:// name is refused: the caller
+// resolves it (RobotIK: AssetResolver::prepareModel).
+TEST_F(UrdfVisualsTest, DrawsTheObjAndColladaMeshesNamedByPaths)
 {
     namespace fs = std::filesystem;
     fs::path const package = fs::temp_directory_path() / "compages_ros" / "arm";
@@ -154,10 +155,10 @@ TEST_F(UrdfVisualsTest, DrawsTheObjAndColladaMeshesOfARosPackage)
   </mesh></geometry></library_geometries></COLLADA>)";
     std::ofstream(package / "urdf" / "arm.urdf") << R"(<robot name="arm">
   <link name="base">
-    <visual><geometry><mesh filename="package://arm/meshes/base.obj"/></geometry></visual>
+    <visual><geometry><mesh filename="../meshes/base.obj"/></geometry></visual>
   </link>
   <link name="tip">
-    <visual><geometry><mesh filename="package://arm/meshes/tip.dae"/></geometry></visual>
+    <visual><geometry><mesh filename="../meshes/tip.dae"/></geometry></visual>
   </link>
   <joint name="j" type="revolute">
     <parent link="base"/><child link="tip"/><axis xyz="0 0 1"/>
@@ -169,8 +170,21 @@ TEST_F(UrdfVisualsTest, DrawsTheObjAndColladaMeshesOfARosPackage)
     compages::renderer::Scene scene(world);
     auto robot =
         compages::renderer::loadUrdf(scene, package / "urdf" / "arm.urdf");
-    fs::remove_all(package.parent_path());
     ASSERT_TRUE(bool(robot)) << robot.error();
     EXPECT_EQ(meshesBelow(robot.value()), 2u);
     EXPECT_EQ(meshesUnder(robot.value().lookup("base")), 1u);
+
+    std::ofstream(package / "urdf" / "ros.urdf") << R"(<robot name="ros">
+  <link name="base">
+    <visual><geometry><mesh filename="package://arm/meshes/base.obj"/></geometry></visual>
+  </link>
+</robot>)";
+    compages::world::World other;
+    compages::renderer::Scene ros(other);
+    auto refused =
+        compages::renderer::loadUrdf(ros, package / "urdf" / "ros.urdf");
+    fs::remove_all(package.parent_path());
+    ASSERT_FALSE(bool(refused));
+    EXPECT_NE(refused.error().find("package://"), std::string::npos)
+        << refused.error();
 }

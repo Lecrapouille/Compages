@@ -21,7 +21,8 @@ class Scene;
 // ****************************************************************************
 //! \brief A URDF robot with the visuals of its links: STL meshes, glTF
 //! models, boxes, cylinders and spheres, in the colour of their URDF material.
-//! Mesh paths are relative to the URDF file; a "package://" prefix is dropped.
+//! Mesh paths are relative to the URDF file, or absolute; a name with a
+//! scheme (package://, file://) is an error: resolve it before.
 //! What Scene::loadFile() does for a ".urdf" file.
 //!
 //! The chain and its visuals as data are built by compages::world::loadUrdf();

@@ -43,7 +43,8 @@ struct UrdfVisual
 {
     LocalTransform origin{};
     UrdfGeometry kind = UrdfGeometry::Box;
-    //! \brief Mesh file, as written in the URDF (maybe "package://...").
+    //! \brief Mesh file, as written in the URDF: a path relative to the URDF
+    //! file, or absolute (the Renderer refuses a scheme such as package://).
     std::string filename;
     compages::Vector3f size{ 1.0f, 1.0f, 1.0f };
     float radius = 0.5f;
