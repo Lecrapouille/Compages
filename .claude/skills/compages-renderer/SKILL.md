@@ -113,7 +113,7 @@ scene.draw(frame);                       // = update(frame) + render()
   `World::update()` once (joints, matrices) → skinning → `SceneExtractor` →
   `RenderSnapshot` (sorted by material then mesh, culled) → `Renderer`
   (`ShadowPass` for the shadows, `Skybox` behind). Folders: `Scene/` (Scene, Looks, Environment, RenderSettings), `Assets/`,
-  `Import/` (glTF, STL, OBJ, COLLADA, URDF visuals; Corners.hpp: merge shared by the mesh readers), `Procedural/`, `Animation/`, `Render/`.
+  `Import/` (glTF, STL, OBJ, COLLADA, URDF visuals; MeshLoader: one table extension -> reader, used by loadFile and URDF, add a format there; Corners.hpp: merge shared by the mesh readers), `Procedural/`, `Animation/`, `Render/`.
 - Live texture (`Renderer/Procedural/CanvasTexture.hpp`, demo `06l_CanvasPaint`):
   `create(w, h)`, `setMapping(AABB local, flip_u, flip_v)`, `bind(scene.assets(), "name")`,
   `applyLook(scene, entity)`, `paintWorld(point, worldMatrix, color, radius_m)` /

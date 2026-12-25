@@ -6,9 +6,7 @@
 // See LICENSING.md for details.
 
 #include "Compages/Renderer/Import/UrdfLoader.hpp"
-#include "Compages/Renderer/Import/ColladaLoader.hpp"
-#include "Compages/Renderer/Import/ObjLoader.hpp"
-#include "Compages/Renderer/Import/StlLoader.hpp"
+#include "Compages/Renderer/Import/MeshLoader.hpp"
 #include "Compages/Renderer/Scene/Scene.hpp"
 
 #include <algorithm>
@@ -163,21 +161,18 @@ private:
             return copy;
         }
 
-        const std::string extension = lowerExtension(path);
         compages::world::Entity visual;
-        if ((extension == ".stl") || (extension == ".obj") ||
-            (extension == ".dae"))
+        if (isMeshFile(path))
         {
-            auto mesh = extension == ".stl"   ? loadStl(path)
-                        : extension == ".obj" ? loadObj(path)
-                                              : loadCollada(path);
+            auto mesh = loadMesh(path);
             if (!mesh)
             {
                 return failure(mesh.error());
             }
             visual = m_scene.mesh(mesh.take(), "visual", p_look);
         }
-        else if ((extension == ".glb") || (extension == ".gltf"))
+        else if (const std::string extension = lowerExtension(path);
+                 (extension == ".glb") || (extension == ".gltf"))
         {
             visual = m_scene.world().entity("visual");
             COMPAGES_TRY(m_scene.loadFile(path, visual));
@@ -185,9 +180,13 @@ private:
         }
         else
         {
-            return failure("mesh '" + p_filename +
-                           "': only STL, OBJ, COLLADA and glTF meshes are "
-                           "read");
+            std::string known;
+            for (std::string_view format : meshExtensions())
+            {
+                known += std::string(format) + " ";
+            }
+            return failure("mesh '" + p_filename + "': only " + known +
+                           ".glb and .gltf meshes are read");
         }
         m_meshes.try_emplace(path.string(), visual.id());
         return visual;
