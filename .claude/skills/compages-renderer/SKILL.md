@@ -92,7 +92,7 @@ scene.draw(frame);                       // = update(frame) + render()
   `resize()` no-op on same size (robot cameras, thumbnails).
 - `scene.renderToFile("out.png", w, h)` (after update, built on RenderTarget); `Compages-headless` makes an EGL
   context with no surface; `gpu::Texture::saveFile(path)` writes a 2D R8/RGB8/RGBA8 PNG.
-- Files: `scene.loadFile(path)` → `Result<Entity>` (glTF/GLB, prefab, STL, URDF
+- Files: `scene.loadFile(path)` → `Result<Entity>` (glTF/GLB, prefab, STL, OBJ, COLLADA .dae, URDF
   with joints); `assets().loadFile(path)` → `PrefabId`, `instantiate(id)`;
   `frameAll()`; `play(model, "Walk")`, `play(model, "Idle", 0.3_s)` (fade), `clips(model)`,
   `groundSpeed(model, "Walk")` (m/s of the foot on the floor: `animator.speed = v / stride`, demo `08e_Walkers`);
@@ -113,7 +113,7 @@ scene.draw(frame);                       // = update(frame) + render()
   `World::update()` once (joints, matrices) → skinning → `SceneExtractor` →
   `RenderSnapshot` (sorted by material then mesh, culled) → `Renderer`
   (`ShadowPass` for the shadows, `Skybox` behind). Folders: `Scene/` (Scene, Looks, Environment, RenderSettings), `Assets/`,
-  `Import/` (glTF, STL, URDF visuals), `Procedural/`, `Animation/`, `Render/`.
+  `Import/` (glTF, STL, OBJ, COLLADA, URDF visuals; Corners.hpp: merge shared by the mesh readers), `Procedural/`, `Animation/`, `Render/`.
 - Live texture (`Renderer/Procedural/CanvasTexture.hpp`, demo `06l_CanvasPaint`):
   `create(w, h)`, `setMapping(AABB local, flip_u, flip_v)`, `bind(scene.assets(), "name")`,
   `applyLook(scene, entity)`, `paintWorld(point, worldMatrix, color, radius_m)` /

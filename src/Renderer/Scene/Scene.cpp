@@ -18,6 +18,8 @@
 #include "Compages/GPU/Framebuffer.hpp"
 #include "Compages/GPU/RenderPass.hpp"
 #include "Compages/GPU/Texture.hpp"
+#include "Compages/Renderer/Import/ColladaLoader.hpp"
+#include "Compages/Renderer/Import/ObjLoader.hpp"
 #include "Compages/Renderer/Import/StlLoader.hpp"
 #include "Compages/Renderer/Import/UrdfLoader.hpp"
 #include "Compages/Renderer/Animation/Animator.hpp"
@@ -588,9 +590,12 @@ Scene::loadFile(std::filesystem::path const& p_path,
     {
         return loadUrdf(*this, p_path, p_parent);
     }
-    if (extension == ".stl")
+    if ((extension == ".stl") || (extension == ".obj") ||
+        (extension == ".dae"))
     {
-        auto mesh = loadStl(p_path);
+        auto mesh = extension == ".stl"   ? loadStl(p_path)
+                    : extension == ".obj" ? loadObj(p_path)
+                                          : loadCollada(p_path);
         if (!mesh)
         {
             return failure(mesh.error());

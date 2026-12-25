@@ -6,6 +6,8 @@
 // See LICENSING.md for details.
 
 #include "Compages/Renderer/Import/UrdfLoader.hpp"
+#include "Compages/Renderer/Import/ColladaLoader.hpp"
+#include "Compages/Renderer/Import/ObjLoader.hpp"
 #include "Compages/Renderer/Import/StlLoader.hpp"
 #include "Compages/Renderer/Scene/Scene.hpp"
 
@@ -24,7 +26,8 @@ namespace
 namespace fs = std::filesystem;
 
 //! \brief Where a mesh of the URDF is on disk: relative to the URDF file,
-//! with a "package://name/" or "file://" prefix dropped.
+//! with a "package://name/" or "file://" prefix dropped. RobotIK resolves
+//! the meshes of its physics the same way (MujocoBackend.cpp, meshFile).
 fs::path resolveMesh(fs::path const& p_folder, std::string p_filename)
 {
     constexpr std::string_view PACKAGE = "package://";
@@ -47,6 +50,8 @@ fs::path resolveMesh(fs::path const& p_folder, std::string p_filename)
             without_package /= *part;
         }
         candidates.push_back(p_folder / without_package);
+        // A ROS package: name/urdf/x.urdf names name/meshes/y.stl.
+        candidates.push_back(p_folder.parent_path() / without_package);
     }
     else
     {
@@ -160,9 +165,12 @@ private:
 
         const std::string extension = lowerExtension(path);
         compages::world::Entity visual;
-        if (extension == ".stl")
+        if ((extension == ".stl") || (extension == ".obj") ||
+            (extension == ".dae"))
         {
-            auto mesh = loadStl(path);
+            auto mesh = extension == ".stl"   ? loadStl(path)
+                        : extension == ".obj" ? loadObj(path)
+                                              : loadCollada(path);
             if (!mesh)
             {
                 return failure(mesh.error());
@@ -178,7 +186,8 @@ private:
         else
         {
             return failure("mesh '" + p_filename +
-                           "': only STL and glTF meshes are read");
+                           "': only STL, OBJ, COLLADA and glTF meshes are "
+                           "read");
         }
         m_meshes.try_emplace(path.string(), visual.id());
         return visual;

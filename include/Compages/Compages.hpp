@@ -10,6 +10,8 @@
 #include "Compages/Renderer/Assets/AssetManager.hpp"
 #include "Compages/Renderer/Procedural/CanvasTexture.hpp"
 #include "Compages/Renderer/Import/GltfLoader.hpp"
+#include "Compages/Renderer/Import/ColladaLoader.hpp"
+#include "Compages/Renderer/Import/ObjLoader.hpp"
 #include "Compages/Renderer/Import/StlLoader.hpp"
 #include "Compages/Renderer/Import/UrdfLoader.hpp"
 #include "Compages/Fields/HeightField.hpp"
