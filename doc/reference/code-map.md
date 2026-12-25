@@ -31,7 +31,7 @@ include/Compages/          the public interface, installed
   Renderer/
     Scene/                 Scene (the façade), Looks, Environment, RenderSettings
     Assets/                AssetManager, meshes, materials, textures, skins, prefabs
-    Import/                glTF, STL, URDF visuals, prefab instantiation
+    Import/                glTF, STL, OBJ, COLLADA, URDF visuals, prefab instantiation
     Procedural/            primitives, shader library (pieces and hooks), CanvasTexture
     Visualization/         FieldLook, ColorMap, Chart: fields drawn by Scene::show()
     Animation/             clips, Animator, AnimationSystem

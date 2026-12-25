@@ -6,7 +6,7 @@
 // See LICENSING.md for details.
 
 #include "Compages/Renderer/Import/UrdfLoader.hpp"
-#include "Compages/Renderer/Import/StlLoader.hpp"
+#include "Compages/Renderer/Import/MeshLoader.hpp"
 #include "Compages/Renderer/Scene/Scene.hpp"
 
 #include <algorithm>
@@ -24,7 +24,8 @@ namespace
 namespace fs = std::filesystem;
 
 //! \brief Where a mesh of the URDF is on disk: relative to the URDF file,
-//! with a "package://name/" or "file://" prefix dropped.
+//! with a "package://name/" or "file://" prefix dropped. RobotIK resolves
+//! the meshes of its physics the same way (MujocoBackend.cpp, meshFile).
 fs::path resolveMesh(fs::path const& p_folder, std::string p_filename)
 {
     constexpr std::string_view PACKAGE = "package://";
@@ -47,6 +48,8 @@ fs::path resolveMesh(fs::path const& p_folder, std::string p_filename)
             without_package /= *part;
         }
         candidates.push_back(p_folder / without_package);
+        // A ROS package: name/urdf/x.urdf names name/meshes/y.stl.
+        candidates.push_back(p_folder.parent_path() / without_package);
     }
     else
     {
@@ -158,18 +161,18 @@ private:
             return copy;
         }
 
-        const std::string extension = lowerExtension(path);
         compages::world::Entity visual;
-        if (extension == ".stl")
+        if (isMeshFile(path))
         {
-            auto mesh = loadStl(path);
+            auto mesh = loadMesh(path);
             if (!mesh)
             {
                 return failure(mesh.error());
             }
             visual = m_scene.mesh(mesh.take(), "visual", p_look);
         }
-        else if ((extension == ".glb") || (extension == ".gltf"))
+        else if (const std::string extension = lowerExtension(path);
+                 (extension == ".glb") || (extension == ".gltf"))
         {
             visual = m_scene.world().entity("visual");
             COMPAGES_TRY(m_scene.loadFile(path, visual));
@@ -177,8 +180,13 @@ private:
         }
         else
         {
-            return failure("mesh '" + p_filename +
-                           "': only STL and glTF meshes are read");
+            std::string known;
+            for (std::string_view format : meshExtensions())
+            {
+                known += std::string(format) + " ";
+            }
+            return failure("mesh '" + p_filename + "': only " + known +
+                           ".glb and .gltf meshes are read");
         }
         m_meshes.try_emplace(path.string(), visual.id());
         return visual;

@@ -54,6 +54,21 @@ std::size_t meshesUnder(compages::world::Entity p_link)
     return count;
 }
 
+//! \brief Counts the meshes anywhere under an entity (the visual of a child
+//! link can hang below the frame of its joint).
+std::size_t meshesBelow(compages::world::Entity p_entity)
+{
+    std::size_t count = 0u;
+    p_entity.children(
+        [&count](compages::world::Entity p_child)
+        {
+            count +=
+                (p_child.has<compages::renderer::MeshRenderer>() ? 1u : 0u) +
+                meshesBelow(p_child);
+        });
+    return count;
+}
+
 class UrdfVisualsTest: public GPUTest
 {
 protected:
@@ -117,4 +132,45 @@ TEST_F(UrdfVisualsTest, LoadingWithASceneDrawsAtOnce)
     ASSERT_TRUE(bool(robot)) << robot.error();
     EXPECT_EQ(meshesUnder(robot.value().lookup("base")), 1u);
     EXPECT_TRUE(robot.value().lookup("base").has<compages::renderer::UrdfVisualsDrawn>());
+}
+
+// A robot laid out as a ROS package, arm/urdf/arm.urdf, names its meshes
+// package://arm/meshes/...: an OBJ and a COLLADA file are both drawn.
+TEST_F(UrdfVisualsTest, DrawsTheObjAndColladaMeshesOfARosPackage)
+{
+    namespace fs = std::filesystem;
+    fs::path const package = fs::temp_directory_path() / "compages_ros" / "arm";
+    fs::create_directories(package / "urdf");
+    fs::create_directories(package / "meshes");
+    std::ofstream(package / "meshes" / "base.obj")
+        << "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
+    std::ofstream(package / "meshes" / "tip.dae")
+        << R"(<?xml version="1.0"?><COLLADA version="1.4.1"><library_geometries>
+  <geometry id="g"><mesh>
+    <source id="p"><float_array id="pa" count="9">0 0 0 1 0 0 0 1 0</float_array>
+      <technique_common><accessor source="#pa" count="3" stride="3"/></technique_common></source>
+    <vertices id="v"><input semantic="POSITION" source="#p"/></vertices>
+    <triangles count="1"><input semantic="VERTEX" source="#v" offset="0"/><p>0 1 2</p></triangles>
+  </mesh></geometry></library_geometries></COLLADA>)";
+    std::ofstream(package / "urdf" / "arm.urdf") << R"(<robot name="arm">
+  <link name="base">
+    <visual><geometry><mesh filename="package://arm/meshes/base.obj"/></geometry></visual>
+  </link>
+  <link name="tip">
+    <visual><geometry><mesh filename="package://arm/meshes/tip.dae"/></geometry></visual>
+  </link>
+  <joint name="j" type="revolute">
+    <parent link="base"/><child link="tip"/><axis xyz="0 0 1"/>
+    <limit lower="-1" upper="1" velocity="1" effort="1"/>
+  </joint>
+</robot>)";
+
+    compages::world::World world;
+    compages::renderer::Scene scene(world);
+    auto robot =
+        compages::renderer::loadUrdf(scene, package / "urdf" / "arm.urdf");
+    fs::remove_all(package.parent_path());
+    ASSERT_TRUE(bool(robot)) << robot.error();
+    EXPECT_EQ(meshesBelow(robot.value()), 2u);
+    EXPECT_EQ(meshesUnder(robot.value().lookup("base")), 1u);
 }

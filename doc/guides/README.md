@@ -14,7 +14,7 @@ Set up and check:
 
 Build a scene:
 
-- [Load a model](load-a-model.md): glTF, STL, URDF, animations, copies, saving.
+- [Load a model](load-a-model.md): glTF, STL, OBJ, COLLADA, URDF, animations, copies, saving.
 - [Light the scene](light-the-scene.md): configure lights, exposure, shadows and fog; effect algorithms are in Techniques.
 - [Move the camera](move-the-camera.md): orbit, fly, drag a map, fly to a place.
 - [Several views](several-views.md): a split screen, a minimap, a picture read by the program.

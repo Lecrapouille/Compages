@@ -89,7 +89,7 @@ The suffixes need one line at the top of your file: `using namespace compages::s
 | **Camera** | The point of view. Its view comes from the world matrix of its entity. |
 | **Viewport** | The rectangle of the destination a camera draws into. |
 | **Asset** | A resource loaded once and shared: a mesh, a texture, a glTF model, a URDF robot. |
-| **glTF, URDF, STL** | File formats: 3D models (glTF), robots with joints (URDF), raw meshes (STL). |
+| **glTF, URDF, STL, OBJ, COLLADA** | File formats: 3D models (glTF), robots with joints (URDF), raw meshes (STL, OBJ, COLLADA `.dae`). |
 | **Normal** | The direction a surface faces. The light uses it to know how much reaches the surface. |
 | **UV coordinates** | Where a vertex lies on a texture, usually 0 to 1 across the picture. |
 | **PBR** | *Physically Based Rendering*: a surface described by its colour, how metallic and how rough it is, lit in a way close to physics. |

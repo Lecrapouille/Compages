@@ -18,7 +18,7 @@
 #include "Compages/GPU/Framebuffer.hpp"
 #include "Compages/GPU/RenderPass.hpp"
 #include "Compages/GPU/Texture.hpp"
-#include "Compages/Renderer/Import/StlLoader.hpp"
+#include "Compages/Renderer/Import/MeshLoader.hpp"
 #include "Compages/Renderer/Import/UrdfLoader.hpp"
 #include "Compages/Renderer/Animation/Animator.hpp"
 #include "Compages/Renderer/Components/Helpers.hpp"
@@ -588,9 +588,9 @@ Scene::loadFile(std::filesystem::path const& p_path,
     {
         return loadUrdf(*this, p_path, p_parent);
     }
-    if (extension == ".stl")
+    if (isMeshFile(p_path))
     {
-        auto mesh = loadStl(p_path);
+        auto mesh = loadMesh(p_path);
         if (!mesh)
         {
             return failure(mesh.error());
